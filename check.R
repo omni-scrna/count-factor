@@ -8,5 +8,6 @@ suppressPackageStartupMessages({
   library(SingleCellExperiment)
   library(data.table)
   library(glmpca)
+  library(obkit)
 })
 cat("OK\n")
