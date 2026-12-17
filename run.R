@@ -2,10 +2,9 @@
 # Count factorization for omnibenchmark.
 # Code adapted from: https://github.com/omni-scrna/scrapper/blob/main/normalize.R
 #
-# Output format:
-#
-# Implementation notes
-# --------------------
+# Outputs (omnibenchmark api 0.8), written to the paths given as --output id=PATH:
+#   embedding_tsv  cell_id + n_dim factor scores, one row per FILT-kept cell
+#   loadings_tsv   gene + n_dim loadings, one row per gene with nonzero counts
 
 suppressPackageStartupMessages({
   library(Matrix)
@@ -16,27 +15,26 @@ suppressPackageStartupMessages({
   library(anndataR)
   library(NewWave)
   library(glmpca)
+  library(obkit)
 })
 
-# arg parsing
-source("src/common/r/cli.R")
-p <- arg_parser("CNTFCT module")
-p <- add_base_args(p)                    # --output_dir, --name
-p <- add_stage_args(p, "CNTFCT")     # the stage I/O contract
-# your own method params — argparser directly (its add_argument requires `help`):
-p <- add_argument(p, "--factorization_type", type = "character", help = "type of factorization")
-p <- add_argument(p, "--n_dim", type = "integer", help = "number of latent dimensions")
-p <- add_argument(p, "--random_seed", type = "integer", help = "seed")
-
-args <- parse_args(p)                    # argparser's own parser
+# Inputs from the CNTFCT stage schema (--rawdata_h5ad, --filtered_cellids,
+# --normalized_selected_h5). Params have no defaults: the plan passes all three.
+#   factorization_type  newwave, scgbm or glmpca
+#   n_dim               number of latent dimensions
+#   random_seed         set.seed() before the factorization
+args <- cli_schema("src/common/schema/CNTFCT.json") |>
+  cli_params(
+    factorization_type = cli_param("character", choices = c("newwave", "scgbm", "glmpca")),
+    n_dim              = "integer",
+    random_seed        = "integer"
+  ) |>
+  cli_outputs("embedding_tsv", "loadings_tsv") |>
+  cli_parse()
 
 # logging
-cat(sprintf("Full command: %s\n", paste(commandArgs(trailingOnly = FALSE), collapse = " ")))
-cat(sprintf("LOG: command line args\n----------------------------------\n"))
-for (i in 1:length(args)) {
-  cat(sprintf("  %s: %s\n", names(args)[i], args[[i]]))
-}
-cat(sprintf("----------------------------------\n"))
+print_cmdline()
+print_args(args)
 
 
 run_factorization <- function(sce, args){
@@ -104,7 +102,7 @@ main <- function() {
   res <- run_factorization(sce, args)
 
   # save embeddings: scores
-  out_scores_tsv <- file.path(args$output_dir, sprintf("%s_embedding.tsv", args$name))
+  out_scores_tsv <- args$outputs[["embedding_tsv"]]
   fwrite(data.frame(cell_id = colnames(sce), res$scores), out_scores_tsv,
       sep = "\t", quote = FALSE, row.names = FALSE)
     cat(sprintf("  wrote: %s\n", out_scores_tsv))
@@ -116,7 +114,7 @@ main <- function() {
     identical(length(gene_names), nrow(res$loadings))))
   stopifnot(length(gene_names) == nrow(res$loadings))
   
-  out_loadings_tsv <- file.path(args$output_dir, sprintf("%s_loadings.tsv", args$name))
+  out_loadings_tsv <- args$outputs[["loadings_tsv"]]
   fwrite(data.frame(gene = gene_names, res$loadings), out_loadings_tsv,
       sep = "\t", quote = FALSE, row.names = FALSE)
     cat(sprintf("  wrote: %s\n", out_loadings_tsv))
