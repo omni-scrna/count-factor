@@ -8,17 +8,14 @@ Latent gene expression methods for count normalization
 
 ### Prerequisites
 
-
-
 ### Installation
 
 Clone this repository:
+
 ```bash
 git clone https://github.com/CHANGE_ME/count-factor.git
 cd count-factor
 ```
-
-
 
 ### Usage
 
