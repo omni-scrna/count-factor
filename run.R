@@ -18,16 +18,11 @@ suppressPackageStartupMessages({
   library(obkit)
 })
 
-# Inputs from the CNTFCT stage schema (--rawdata_h5ad, --filtered_cellids,
-# --normalized_selected_h5). Params have no defaults: the plan passes all three.
-#   factorization_type  newwave, scgbm or glmpca
-#   n_dim               number of latent dimensions
-#   random_seed         set.seed() before the factorization
 args <- cli_schema("src/common/schema/CNTFCT.json") |>
   cli_params(
     factorization_type = cli_param("character", choices = c("newwave", "scgbm", "glmpca")),
-    n_dim              = "integer",
-    random_seed        = "integer"
+    n_dim              = "integer",  # number of latent dimensions
+    random_seed        = "integer"   # set.seed() before the factorization
   ) |>
   cli_outputs("embedding_tsv", "loadings_tsv") |>
   cli_parse()
