@@ -29,14 +29,14 @@ Rscript run.R \
   --rawdata_h5ad path/to/be1.h5ad \
   --filtered_cellids path/to/fi_scrapper_cellids.txt.gz \
   --normalized_selected_h5 path/to/fe_scrapper_normalized_selected.h5 \
-  --factorization_type newwave \
+  --flavor newwave \
   --n_dim 4 \
   --random_seed 42 \
   --output embedding_tsv=out/cntfct_embedding.tsv \
   --output loadings_tsv=out/cntfct_loadings.tsv
 ```
 
-`--factorization_type` is one of `newwave`, `scgbm` or `glmpca`.
+`--flavor` is one of `newwave`, `scgbm` or `glmpca`.
 
 ## Citation
 

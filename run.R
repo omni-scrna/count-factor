@@ -20,7 +20,7 @@ suppressPackageStartupMessages({
 
 args <- cli_schema("src/common/schema/CNTFCT.json") |>
   cli_params(
-    factorization_type = cli_param("character", choices = c("newwave", "scgbm", "glmpca")),
+    flavor             = cli_param("character", choices = c("newwave", "scgbm", "glmpca")),
     n_dim              = "integer",  # number of latent dimensions
     random_seed        = "integer"   # set.seed() before the factorization
   ) |>
@@ -38,7 +38,7 @@ run_factorization <- function(sce, args){
 
   cat("class:", paste(class(counts(sce)), collapse = ", "), "\n")
 
-  if (args$factorization_type == "newwave"){
+  if (args$flavor == "newwave"){
     # counts in memory
     counts(sce) <- as(counts(sce), "CsparseMatrix")
     # select latent dimensions / embeddings
@@ -47,7 +47,7 @@ run_factorization <- function(sce, args){
     loadings <- t(NewWave::newAlpha(fitted))
   }
 
-  else if (args$factorization_type == "scgbm"){
+  else if (args$flavor == "scgbm"){
     # counts in memory
     Y <- as.matrix(counts(sce))
     out <- scGBM::gbm.sc(Y, M = args$n_dim, ncores = 4, max.iter = 1E5)
@@ -55,7 +55,7 @@ run_factorization <- function(sce, args){
     loadings <- out$loadings
   }
 
-  else if (args$factorization_type == "glmpca"){
+  else if (args$flavor == "glmpca"){
     # counts in memory
     Y <- as.matrix(counts(sce))
     out <- glmpca::glmpca(Y, L = args$n_dim, fam = "nb")
@@ -67,7 +67,7 @@ run_factorization <- function(sce, args){
   }
 
   else {
-    stop("Unknown factorization_type: ", args$factorization_type)
+    stop("Unknown flavor: ", args$flavor)
   }
 
   list(scores = scores,
