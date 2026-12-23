@@ -3,8 +3,8 @@
 # Code adapted from: https://github.com/omni-scrna/scrapper/blob/main/normalize.R
 #
 # Outputs (omnibenchmark api 0.8), written to the paths given as --output id=PATH:
-#   embedding_tsv  cell_id + n_dim factor scores, one row per FILT-kept cell
-#   loadings_tsv   gene + n_dim loadings, one row per gene with nonzero counts
+#   embedding_tsv  cell_id + n_components factor scores, one row per FILT-kept cell
+#   loadings_tsv   gene + n_components loadings, one row per gene with nonzero counts
 
 suppressPackageStartupMessages({
   library(Matrix)
@@ -21,7 +21,7 @@ suppressPackageStartupMessages({
 args <- cli_schema("src/common/schema/CNTFCT.json") |>
   cli_params(
     flavor             = cli_param("character", choices = c("newwave", "scgbm", "glmpca")),
-    n_dim              = "integer",  # number of latent dimensions
+    n_components       = "integer",  # number of latent dimensions
     random_seed        = "integer"   # set.seed() before the factorization
   ) |>
   cli_outputs("embedding_tsv", "loadings_tsv") |>
@@ -42,7 +42,7 @@ run_factorization <- function(sce, args){
     # counts in memory
     counts(sce) <- as(counts(sce), "CsparseMatrix")
     # select latent dimensions / embeddings
-    fitted <- NewWave::newFit(Y = sce, K = args$n_dim, children = 4)
+    fitted <- NewWave::newFit(Y = sce, K = args$n_components, children = 4)
     scores <- NewWave::newW(fitted)
     loadings <- t(NewWave::newAlpha(fitted))
   }
@@ -50,7 +50,7 @@ run_factorization <- function(sce, args){
   else if (args$flavor == "scgbm"){
     # counts in memory
     Y <- as.matrix(counts(sce))
-    out <- scGBM::gbm.sc(Y, M = args$n_dim, ncores = 4, max.iter = 1E5)
+    out <- scGBM::gbm.sc(Y, M = args$n_components, ncores = 4, max.iter = 1E5)
     scores <- out$scores
     loadings <- out$loadings
   }
@@ -58,7 +58,7 @@ run_factorization <- function(sce, args){
   else if (args$flavor == "glmpca"){
     # counts in memory
     Y <- as.matrix(counts(sce))
-    out <- glmpca::glmpca(Y, L = args$n_dim, fam = "nb")
+    out <- glmpca::glmpca(Y, L = args$n_components, fam = "nb")
     scores <- out$factors
     loadings <- out$loadings
     cat("glmpca components:", paste(names(out), collapse = ", "), "\n")
